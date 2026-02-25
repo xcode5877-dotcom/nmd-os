@@ -21,6 +21,8 @@ export interface RegistryTenant {
   whatsappPhone?: string;
   /** Store type: controls option groups. FOOD = CUSTOM only; CLOTHING = SIZE/COLOR/CUSTOM; GENERAL = all. */
   type?: TenantStoreType;
+  /** Business sector: RETAIL | RESTAURANT | SERVICE (multi-sector) */
+  businessType?: 'RETAIL' | 'RESTAURANT' | 'SERVICE';
   /** Market category for filtering in mall UI */
   marketCategory?: MarketCategory;
   /** Market this tenant belongs to */

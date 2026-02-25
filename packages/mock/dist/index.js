@@ -122,12 +122,12 @@ function loadTenants() {
 }
 
 // src/catalog-seed.ts
-function seedTenantCatalog(tenantId, slug, categories, products) {
+function seedTenantCatalog(tenantId, _slug, categories, products) {
   const existing = getCatalog(tenantId);
   if (existing.categories.length > 0 || existing.products.length > 0) return;
   const cats = categories.map((c) => ({ ...c, tenantId }));
   const prods = products.map((p) => ({ ...p, tenantId }));
-  setCatalog(tenantId, { categories: cats, products: prods, optionGroups: existing.optionGroups ?? [] });
+  setCatalog(tenantId, { categories: cats, products: prods, optionGroups: existing.optionGroups ?? [], optionItems: existing.optionItems ?? [] });
 }
 var PIZZA_CATEGORIES = [
   { id: "pcat-1", tenantId: "", name: "Pizzas", slug: "pizzas", sortOrder: 0 },
@@ -484,9 +484,16 @@ function getToken() {
 function getCustomerToken() {
   return typeof localStorage !== "undefined" ? localStorage.getItem(CUSTOMER_TOKEN_KEY) : null;
 }
-function getApiHeaders(init) {
+function getApiHeaders(path, method, init) {
   const h = { "Content-Type": "application/json", ...init?.headers };
-  const token = getToken() ?? getCustomerToken();
+  let token = null;
+  if (path.startsWith("/customer/")) {
+    token = getCustomerToken() ?? getToken();
+  } else if (method === "POST" && path === "/orders") {
+    token = getCustomerToken();
+  } else {
+    token = getToken();
+  }
   if (token) {
     h["Authorization"] = `Bearer ${token}`;
   }
@@ -565,7 +572,7 @@ async function publicFetch(path) {
 async function apiFetch(path, init) {
   const method = init?.method ?? "GET";
   const body = mergeEmergencyMeta(init?.body, method);
-  const headers = getApiHeaders(init);
+  const headers = getApiHeaders(path, method, init);
   const isPublicOrder = method === "POST" && path === "/orders";
   if (!headers["Authorization"] && MOCK_API_URL && !isPublicOrder) {
     console.warn(`[MockApiClient] Protected request to ${path} without token. Ensure you are logged in and token is in localStorage (key: ${TOKEN_KEY}).`);

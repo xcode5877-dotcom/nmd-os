@@ -40,6 +40,18 @@ server {
     }
 }
 
+# Market subdomains (iksal.nmd.marketing, daburiyya.nmd.marketing)
+# Same nmd-mall app; frontend reads market from hostname or path
+server {
+    listen 80;
+    server_name iksal.nmd.marketing daburiyya.nmd.marketing dabburiyya.nmd.marketing;
+    root /var/www/nmd-os/apps/nmd-mall/dist;
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
 # NMD Super Admin (platform management)
 server {
     listen 80;
@@ -77,4 +89,4 @@ server {
 }
 
 # Optional: SSL with Let's Encrypt (run certbot after initial setup)
-# certbot --nginx -d nmd.marketing -d admin.nmd.marketing -d api.nmd.marketing -d mall.nmd.marketing -d superadmin.nmd.marketing -d courier.nmd.marketing
+# certbot --nginx -d nmd.marketing -d admin.nmd.marketing -d api.nmd.marketing -d mall.nmd.marketing -d superadmin.nmd.marketing -d courier.nmd.marketing -d iksal.nmd.marketing -d daburiyya.nmd.marketing -d dabburiyya.nmd.marketing

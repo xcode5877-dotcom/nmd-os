@@ -49,6 +49,8 @@ interface Tenant {
     branding: TenantBranding;
     /** Store type: FOOD = CUSTOM option groups only; CLOTHING = SIZE/COLOR/CUSTOM; GENERAL = all. */
     type?: TenantStoreType;
+    /** Multi-sector: RETAIL | RESTAURANT | SERVICE (default RETAIL) */
+    businessType?: 'RETAIL' | 'RESTAURANT' | 'SERVICE';
     /** Market category for filtering in mall/market UI */
     marketCategory?: MarketCategory;
     /** Payment capabilities: cash-first; card=false shows "Coming soon" in storefront */
@@ -334,6 +336,8 @@ interface Order {
     tenantId: string;
     status: 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED';
     fulfillmentType: OrderFulfillmentType;
+    /** Multi-sector: PRODUCT | FOOD | SERVICE (default PRODUCT) */
+    orderType?: 'PRODUCT' | 'FOOD' | 'SERVICE';
     paymentMethod: PaymentMethod;
     items: CartItem[];
     subtotal: number;
