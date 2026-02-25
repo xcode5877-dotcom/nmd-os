@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare:deploy": "pnpm install --frozen-lockfile && pnpm build",
     "dev": "pnpm run --parallel dev",
     "dev:storefront": "pnpm --filter storefront dev",
     "dev:admin": "pnpm --filter admin dev",
