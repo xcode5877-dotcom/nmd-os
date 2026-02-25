@@ -1,0 +1,27 @@
+# NMD OS — courier (Driver app React SPA)
+FROM node:20-alpine AS base
+RUN corepack enable && corepack prepare pnpm@9.14.2 --activate
+
+FROM base AS deps
+WORKDIR /app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/courier/package.json ./apps/courier/
+COPY packages/core/package.json ./packages/core/
+COPY packages/ui/package.json ./packages/ui/
+RUN pnpm install --frozen-lockfile
+
+FROM base AS builder
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+ARG VITE_API_BASE_URL=https://api.nmd.marketing
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+RUN pnpm --filter @nmd/core build
+RUN pnpm --filter @nmd/ui build
+RUN pnpm --filter courier build
+
+FROM nginx:alpine AS runner
+COPY --from=builder /app/apps/courier/dist /usr/share/nginx/html
+COPY docker/nginx-spa.conf /etc/nginx/conf.d/default.conf
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

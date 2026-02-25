@@ -1,0 +1,139 @@
+# NMD OS — Docker Compose for Hostinger VPS
+# Domain: nmd.marketing
+#
+# Usage:
+#   docker-compose up -d --build
+#
+# Prerequisites:
+#   - Create .env file with JWT_SECRET, etc. (see .env.example)
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nmd
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nmd_secret_change_me}
+      POSTGRES_DB: nmd
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nmd -d nmd"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nmd-network
+
+  # ---------------------------------------------------------------------------
+  # API (mock-api)
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: apps/mock-api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 5190
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      STORAGE_DRIVER: db
+      DATABASE_URL: postgresql://nmd:${POSTGRES_PASSWORD:-nmd_secret_change_me}@postgres:5432/nmd
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:5190/health',r=>{r.resume();process.exit(r.statusCode===200?0:1)}).on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    networks:
+      - nmd-network
+
+  # ---------------------------------------------------------------------------
+  # Frontend Apps (React SPAs served by nginx)
+  # ---------------------------------------------------------------------------
+  storefront:
+    build:
+      context: .
+      dockerfile: Dockerfile.storefront
+      args:
+        VITE_MOCK_API_URL: ${VITE_MOCK_API_URL:-https://api.nmd.marketing}
+        VITE_STOREFRONT_URL: ${VITE_STOREFRONT_URL:-https://nmd.marketing}
+    restart: unless-stopped
+    networks:
+      - nmd-network
+
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin
+      args:
+        VITE_MOCK_API_URL: ${VITE_MOCK_API_URL:-https://api.nmd.marketing}
+        VITE_NMD_ADMIN_URL: ${VITE_NMD_ADMIN_URL:-https://superadmin.nmd.marketing}
+    restart: unless-stopped
+    networks:
+      - nmd-network
+
+  mall:
+    build:
+      context: .
+      dockerfile: Dockerfile.mall
+      args:
+        VITE_MOCK_API_URL: ${VITE_MOCK_API_URL:-https://api.nmd.marketing}
+        VITE_STOREFRONT_URL: ${VITE_STOREFRONT_URL:-https://nmd.marketing}
+    restart: unless-stopped
+    networks:
+      - nmd-network
+
+  superadmin:
+    build:
+      context: .
+      dockerfile: Dockerfile.superadmin
+      args:
+        VITE_MOCK_API_URL: ${VITE_MOCK_API_URL:-https://api.nmd.marketing}
+    restart: unless-stopped
+    networks:
+      - nmd-network
+
+  courier:
+    build:
+      context: .
+      dockerfile: Dockerfile.courier
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-https://api.nmd.marketing}
+    restart: unless-stopped
+    networks:
+      - nmd-network
+
+  # ---------------------------------------------------------------------------
+  # Nginx Reverse Proxy
+  # ---------------------------------------------------------------------------
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api
+      - storefront
+      - admin
+      - mall
+      - superadmin
+      - courier
+    networks:
+      - nmd-network
+
+volumes:
+  postgres_data:
+
+networks:
+  nmd-network:
+    driver: bridge

@@ -1,0 +1,92 @@
+# NMD Multi-Tenant Ecosystem - Nginx Configuration Example
+# Replace nmd.marketing and api.nmd.marketing with your domains
+# Place in /etc/nginx/sites-available/nmd and symlink to sites-enabled
+
+# API backend (mock-api)
+upstream nmd_api {
+    server 127.0.0.1:5190;
+}
+
+# Storefront (customer-facing stores)
+server {
+    listen 80;
+    server_name nmd.marketing www.nmd.marketing;
+    root /var/www/nmd-os/apps/storefront/dist;
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# Admin (tenant admin panel)
+server {
+    listen 80;
+    server_name admin.nmd.marketing;
+    root /var/www/nmd-os/apps/admin/dist;
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# NMD Mall (public store directory)
+server {
+    listen 80;
+    server_name mall.nmd.marketing;
+    root /var/www/nmd-os/apps/nmd-mall/dist;
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# Market subdomains (iksal.nmd.marketing, daburiyya.nmd.marketing)
+# Same nmd-mall app; frontend reads market from hostname or path
+server {
+    listen 80;
+    server_name iksal.nmd.marketing daburiyya.nmd.marketing dabburiyya.nmd.marketing;
+    root /var/www/nmd-os/apps/nmd-mall/dist;
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# NMD Super Admin (platform management)
+server {
+    listen 80;
+    server_name superadmin.nmd.marketing;
+    root /var/www/nmd-os/apps/nmd-admin/dist;
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# Courier app
+server {
+    listen 80;
+    server_name courier.nmd.marketing;
+    root /var/www/nmd-os/apps/courier/dist;
+    index index.html;
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}
+
+# API subdomain (recommended: separate API domain)
+server {
+    listen 80;
+    server_name api.nmd.marketing;
+    location / {
+        proxy_pass http://nmd_api;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+# Optional: SSL with Let's Encrypt (run certbot after initial setup)
+# certbot --nginx -d nmd.marketing -d admin.nmd.marketing -d api.nmd.marketing -d mall.nmd.marketing -d superadmin.nmd.marketing -d courier.nmd.marketing -d iksal.nmd.marketing -d daburiyya.nmd.marketing -d dabburiyya.nmd.marketing
